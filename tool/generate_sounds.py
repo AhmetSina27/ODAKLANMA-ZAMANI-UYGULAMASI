@@ -4,7 +4,7 @@ Sesler ders çalışırken arka planda kalacak şekilde sakin tasarlandı: tiz f
 ani sesler (kuş, çıtırtı, damla) seyrek ve yumuşak tutuldu, genel seviye düşük.
 Tüm döngüler frekans alanında şekillendirilmiş gürültüden ve döngü uzunluğuna göre sarmalanan
 olaylardan oluşur; bu yüzden başa sardıklarında kesinti olmaz.
-Çalıştırmak için: python3 tool/generate_sounds.py  (numpy ve ffmpeg gerekir)
+Çalıştırmak için: python3 tool/generate_sounds.py && python3 tool/sakinlestir.py  (numpy ve ffmpeg gerekir)
 """
 import os
 import subprocess

@@ -37,7 +37,7 @@ class AppSettings {
     this.themeMode = ThemeMode.system,
     this.focusSound = AmbientSound.yagmur,
     this.breakSound = AmbientSound.none,
-    this.ambientVolume = 0.6,
+    this.ambientVolume = 0.5,
     this.bellEnabled = true,
     this.bellVolume = 0.9,
     this.celebrationEnabled = true,
