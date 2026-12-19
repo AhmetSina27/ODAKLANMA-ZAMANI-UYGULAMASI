@@ -10,6 +10,8 @@ import subprocess
 import sys
 import tempfile
 
+SADECE_SEVIYE = "--sadece-seviye" in sys.argv  # rahat_sesler.py çıktısı: tını zaten ayarlı
+sys.argv = [a for a in sys.argv if a != "--sadece-seviye"]
 DIR = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(__file__), "..", "assets", "sounds")
 # Hedef yükseklik (LUFS). Ortam sesleri arka planda fısıltı gibi kalmalı.
 HEDEF = {"zil": -17, "guguk": -19, "can": -21, "alkis": -25}
@@ -37,7 +39,7 @@ def main():
         if abs(before - target) < 1.0:  # zaten sakinleştirilmiş: tekrar süzme
             print(f"{key:12} zaten {before:.1f} LUFS")
             continue
-        lp = f"lowpass=f={YUMUSAT[key]}:p=1" if key in YUMUSAT else None
+        lp = f"lowpass=f={YUMUSAT[key]}:p=1" if key in YUMUSAT and not SADECE_SEVIYE else None
         now = lufs(path, lp)
         gain = target - now
         af = (lp + "," if lp else "") + f"volume={gain:.2f}dB"

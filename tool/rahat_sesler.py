@@ -91,8 +91,8 @@ def room(x, secs=1.2, amount=.25, damp=2500):
 
 
 # Her sesin son, dik "sıcaklık" süzgeci (Hz): üstündeki tizler keskin biçimde kısılır.
-SICAK = {"yagmur": 4000, "doga": 3000, "dalga": 2400, "ates": 2200, "orman": 3800,
-         "ruzgar": 1800, "kulube": 1600, "kahverengi": 800}
+SICAK = {"yagmur": 9000, "doga": 7000, "dalga": 2400, "ates": 8000, "orman": 8000,
+         "ruzgar": 1800, "kulube": 7000, "kahverengi": 800}
 
 
 def write(name, x, peak=.5):
@@ -121,31 +121,35 @@ def soft_drop(fc_lo, fc_hi, dur=(0.004, 0.012)):
 
 
 def yagmur():
-    # Pencereye ve yapraklara düşen, gürültüsüz, yumuşak ve düzenli yağmur
-    x = stereo_bed(lambda f: bp(120, 2600)(f) * tilt(.45)(f)) * breath(1, 2, .7, 1)
-    x += stereo_bed(lp(160, 1), .5) * .35  # uzaktan, derin yağmur uğultusu
-    for _ in range(9000):  # yapraklarda binlerce minik damla
-        add(x, soft_drop(500, 2200) * rng.uniform(.03, .12), rng.integers(L), rng.uniform(-1, 1))
-    for _ in range(90):  # pencere pervazına düşen seyrek, tok damlalar
-        n = int(SR * .06)
+    # Sabit, yoğun yağmur: yapraklara ve zemine düşen binlerce damlanın pıtırtısı (kabarma yok)
+    x = stereo_bed(lambda f: bp(500, 7000, 1.2)(f) * tilt(.25)(f), .8) * .45
+    x += stereo_bed(lp(200, 1.5), .5) * .25  # yere vuran yağmurun derin uğultusu
+    for _ in range(26000):  # pıtırtı: kısa, net ama yumuşak damlalar
+        n = int(SR * rng.uniform(.0015, .005))
+        ev = filt(rng.standard_normal(n * 4), bp(rng.uniform(900, 2500), 7000, 1))[:n] * env(n, .0004, n / SR / 3)
+        add(x, ev * rng.uniform(.02, .16) ** 1.3, rng.integers(L), rng.uniform(-1, 1))
+    for _ in range(140):  # pervaza ve yaprağa düşen iri, tok damlalar
+        n = int(SR * .05)
         t = np.arange(n) / SR
-        ev = np.sin(2 * np.pi * rng.uniform(380, 700) * t) * env(n, .003, .018) * rng.uniform(.04, .09)
-        add(x, ev, rng.integers(L), rng.uniform(-.8, .8))
-    write("yagmur", room(x, 1.4, .3))
+        f0 = rng.uniform(1200, 2600)
+        ev = np.sin(2 * np.pi * f0 * (1 - .25 * t / t[-1]) * t) * env(n, .0008, .008) * rng.uniform(.04, .1)
+        add(x, ev, rng.integers(L), rng.uniform(-.9, .9))
+    write("yagmur", room(x, .8, .15, 5000))
 
 
 def doga():
-    # Taşların arasından şırıldayan sakin dere
-    x = stereo_bed(lambda f: bp(180, 1600)(f) * tilt(.3)(f), .8) * .6
-    mod = np.stack([np.abs(noise(bp(.8, 6))) for _ in range(2)])
-    x *= .55 + .45 * mod / mod.max()
-    for _ in range(2600):  # küçük, yuvarlak su kabarcıkları
-        n = int(SR * rng.uniform(.015, .04))
+    # Dere: taşların üstünden akan suyun hızlı fokurtusu ve şırıltısı
+    x = np.zeros((2, L))
+    for ch in range(2):
+        flutter = np.abs(noise(bp(4, 18, 2)))  # hızlı, düzensiz akış titreşimi
+        x[ch] = noise(lambda f: bp(350, 4000, 1.2)(f) * tilt(.2)(f)) * (.35 + .65 * flutter / flutter.max()) * .5
+    for _ in range(9000):  # fokurdayan kabarcıklar: yükselen kısa tonlar
+        n = int(SR * rng.uniform(.006, .022))
         t = np.arange(n) / SR
-        f0 = rng.uniform(250, 750)
-        ev = np.sin(2 * np.pi * f0 * (1 + .9 * t / t[-1]) * t) * np.sin(np.pi * t / t[-1]) ** 2
-        add(x, ev * rng.uniform(.01, .035), rng.integers(L), rng.uniform(-.9, .9))
-    write("doga", room(x * breath(1, 2, .8, 1), 1.0, .2))
+        f0 = rng.uniform(400, 1500)
+        ev = np.sin(2 * np.pi * f0 * (1 + rng.uniform(.6, 1.6) * t / t[-1]) * t) * np.sin(np.pi * t / t[-1])
+        add(x, ev * rng.uniform(.01, .06), rng.integers(L), rng.uniform(-1, 1))
+    write("doga", room(x, .7, .15, 4000))
 
 
 def dalga():
@@ -168,35 +172,47 @@ def dalga():
 
 
 def ates():
-    # Sıcak şömine: derin hışırtı, seyrek ve boğuk çıtırtılar
-    x = stereo_bed(lambda f: lp(280, 1)(f), .5) * breath(2, 3, .75, 1)
-    x += stereo_bed(bp(300, 1500), .8) * .12 * breath(3, 4, .4, 1)  # alevin yumuşak hışırtısı
-    for _ in range(260):
-        n = int(SR * rng.uniform(.004, .014))
-        ev = filt(rng.standard_normal(n * 3), bp(400, 1800, 1))[:n] * env(n, .001, n / SR / 4)
-        add(x, ev * rng.uniform(.08, .35) ** 2, rng.integers(L), rng.uniform(-.5, .5))
-    for _ in range(14):  # ara sıra odunun tok çatlaması
-        n = int(SR * .05)
-        ev = filt(rng.standard_normal(n * 2), bp(150, 900, 1))[:n] * env(n, .002, .012)
-        add(x, ev * rng.uniform(.15, .3), rng.integers(L), rng.uniform(-.4, .4))
-    write("ates", room(x, .9, .2, 2000))
+    # Şömine: alçak alev uğultusu ve belirgin, düzensiz odun çıtırtıları
+    x = stereo_bed(lp(220, 1.5), .4) * .55
+    x += stereo_bed(bp(1500, 5000, 1.5), .9) * .04  # alevin ince hışırtısı
+    t0 = 0
+    while t0 < L:  # çıtırtı kümeleri: bazen tek, bazen art arda 3-8 patlama
+        t0 += int(SR * rng.exponential(.35))
+        pan = rng.uniform(-.6, .6)
+        for k in range(rng.choice([1, 1, 2, 3, 5, 8])):
+            n = int(SR * rng.uniform(.001, .004))
+            ev = filt(rng.standard_normal(n * 4), bp(rng.uniform(800, 2500), 7000, 1))[:n] * env(n, .0002, n / SR / 3)
+            add(x, ev * rng.uniform(.1, .6) ** 1.6, t0 + int(SR * k * rng.uniform(.006, .03)), pan)
+    for _ in range(10):  # odunun tok çatlaması
+        n = int(SR * .08)
+        ev = filt(rng.standard_normal(n * 2), bp(120, 1200, 1))[:n] * env(n, .001, .02)
+        add(x, ev * rng.uniform(.3, .5), rng.integers(L), rng.uniform(-.4, .4))
+    write("ates", room(x, .6, .12, 4000))
 
 
 def orman():
-    # Yapraklarda hafif esinti ve uzaktan, seyrek kuş sesleri
-    x = stereo_bed(lambda f: bp(250, 1800)(f) * tilt(.3)(f), .85) * breath(1, 2, .35, 1)
-    x += stereo_bed(lp(140, 1), .4) * .2
-    for _ in range(8):
-        base = rng.uniform(1900, 2900)
-        start = rng.integers(L)
-        pan = rng.uniform(-.9, .9)
-        for c in range(rng.integers(2, 4)):
-            n = int(SR * rng.uniform(.14, .24))
+    # Orman: yaprakların hışırtısı (hızlı titreşim) ve sık sık, çeşitli kuş ötüşleri
+    x = np.zeros((2, L))
+    for ch in range(2):
+        rustle = np.abs(noise(bp(2, 9, 2)))
+        x[ch] = noise(lambda f: bp(600, 5000, 1.2)(f) * tilt(.2)(f)) * (.2 + .8 * rustle / rustle.max()) * .35
+    x += stereo_bed(lp(150, 1.5), .4) * .15
+    for _ in range(26):
+        kind = rng.integers(3)
+        start, pan = rng.integers(L), rng.uniform(-1, 1)
+        base = rng.uniform(2200, 4200)
+        for c in range(rng.integers(2, 6)):
+            n = int(SR * (rng.uniform(.05, .1) if kind == 0 else rng.uniform(.15, .3)))
             t = np.arange(n) / SR
-            sweep = base * (1 + rng.uniform(-.12, .15) * t / t[-1])
-            ev = np.sin(2 * np.pi * np.cumsum(sweep) / SR) * np.sin(np.pi * t / t[-1]) ** 3
-            add(x, ev * rng.uniform(.025, .05), start + int(c * SR * rng.uniform(.3, .45)), pan)
-    write("orman", room(x, 1.8, .35, 3000))
+            if kind == 0:  # kısa cik-cik
+                sweep = base * (1 + .3 * t / t[-1])
+            elif kind == 1:  # inen ıslık
+                sweep = base * (1.25 - .4 * t / t[-1])
+            else:  # titrek ötüş
+                sweep = base * (1 + .06 * np.sin(2 * np.pi * 28 * t))
+            ev = np.sin(2 * np.pi * np.cumsum(sweep) / SR) * np.sin(np.pi * t / t[-1]) ** 2
+            add(x, ev * rng.uniform(.04, .09), start + int(c * SR * rng.uniform(.12, .3)), pan)
+    write("orman", room(x, 1.6, .3, 5000))
 
 
 def ruzgar():
@@ -210,14 +226,17 @@ def ruzgar():
 
 
 def kulube():
-    # Karlı kulübe: dışarıda boğuk rüzgâr, içeride çok hafif şömine
-    x = stereo_bed(lambda f: bp(80, 500, 1)(f), .8) * breath(1, 2, .3, 1) * .8
-    x += stereo_bed(lp(200, 1), .5) * .3
-    for _ in range(160):
-        n = int(SR * rng.uniform(.004, .012))
-        ev = filt(rng.standard_normal(n * 3), bp(300, 1400, 1))[:n] * env(n, .001, n / SR / 4)
-        add(x, ev * rng.uniform(.05, .25) ** 2, rng.integers(L), rng.uniform(-.3, .3))
-    write("kulube", room(x, 1.0, .2, 1500))
+    # Karlı kulübe: dışarıda uğuldayan rüzgâr, içeride çıtırdayan küçük şömine
+    x = stereo_bed(lambda f: bp(120, 700, 1.5)(f), .8) * breath(1, 2, .3, 1) * .6
+    t0 = 0
+    while t0 < L:
+        t0 += int(SR * rng.exponential(.6))
+        for k in range(rng.choice([1, 1, 2, 3])):
+            n = int(SR * rng.uniform(.001, .004))
+            ev = filt(rng.standard_normal(n * 4), bp(rng.uniform(800, 2000), 6000, 1))[:n] * env(n, .0002, n / SR / 3)
+            add(x, ev * rng.uniform(.08, .4) ** 1.6, t0 + int(SR * k * rng.uniform(.008, .03)), rng.uniform(-.3, .3))
+    x += stereo_bed(lp(200, 1.5), .4) * .25
+    write("kulube", room(x, .8, .15, 3500))
 
 
 def kahverengi():
