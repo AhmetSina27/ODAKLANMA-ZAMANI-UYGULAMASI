@@ -7,9 +7,10 @@ dinamik sıkıştırma yapılmaz, döngüler aynı kalır. Cızırtılı sesleri
 import os
 import re
 import subprocess
+import sys
 import tempfile
 
-DIR = os.path.join(os.path.dirname(__file__), "..", "assets", "sounds")
+DIR = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(__file__), "..", "assets", "sounds")
 # Hedef yükseklik (LUFS). Ortam sesleri arka planda fısıltı gibi kalmalı.
 HEDEF = {"zil": -17, "guguk": -19, "can": -21, "alkis": -25}
 VARSAYILAN = -34
