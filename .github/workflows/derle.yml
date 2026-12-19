@@ -109,11 +109,17 @@ jobs:
           cache: true
       - run: flutter pub get
       - name: Web derle
-        run: flutter build web --release --no-web-resources-cdn --base-href "/${{ github.event.repository.name }}/" --dart-define=BUILD=${GITHUB_SHA::7}
+        run: |
+          # <ad>.github.io adlı depo sitenin kök adresinde yayınlanır, diğerleri /<depo>/ altında
+          OWNER=$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')
+          REPO=$(echo "${{ github.event.repository.name }}" | tr '[:upper:]' '[:lower:]')
+          if [ "$REPO" = "$OWNER.github.io" ]; then BASE="/"; else BASE="/${{ github.event.repository.name }}/"; fi
+          echo "BASE=$BASE" >> "$GITHUB_ENV"
+          flutter build web --release --no-web-resources-cdn --base-href "$BASE" --dart-define=BUILD=${GITHUB_SHA::7}
       - name: Paylaşım önizlemesi için site adresini yaz
         run: |
           OWNER=$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')
-          URL="https://$OWNER.github.io/${{ github.event.repository.name }}/"
+          URL="https://$OWNER.github.io$BASE"
           sed -i "s#__SITE_URL__#$URL#g" build/web/index.html
           # Tarayıcı eski dosyaları kullanmasın: her yayında dosya adlarına sürüm ekle
           V=${GITHUB_SHA::7}
