@@ -31,12 +31,14 @@ def main():
             continue
         key = name[:-4]
         path = os.path.join(DIR, name)
+        target = HEDEF.get(key, VARSAYILAN)
+        before = lufs(path)
+        if abs(before - target) < 1.0:  # zaten sakinleştirilmiş: tekrar süzme
+            print(f"{key:12} zaten {before:.1f} LUFS")
+            continue
         lp = f"lowpass=f={YUMUSAT[key]}:p=1" if key in YUMUSAT else None
         now = lufs(path, lp)
-        gain = HEDEF.get(key, VARSAYILAN) - now
-        if abs(gain) < 1.0:
-            print(f"{key:12} zaten {now:.1f} LUFS")
-            continue
+        gain = target - now
         af = (lp + "," if lp else "") + f"volume={gain:.2f}dB"
         with tempfile.NamedTemporaryFile(suffix=".mp3", delete=False) as tmp:
             subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", path, "-af", af,
