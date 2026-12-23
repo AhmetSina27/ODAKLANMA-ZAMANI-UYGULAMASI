@@ -915,44 +915,165 @@ class SunsetSeaScene extends ScenePainter {
   }
 }
 
-// ================================================================ 8. Sakin
+// ================================================================ 8. Sınav salonu
+/// Sessiz bir sınav salonu: yeşil yazı tahtası, tıkırdayan duvar saati, pencereden
+/// süzülen güneş ışığı ve sıra sıra dizilmiş, üstünde sınav kâğıtları olan sıralar.
+class ExamScene extends ScenePainter {
+  const ExamScene();
 
-class CalmScene extends ScenePainter {
-  const CalmScene();
+  Offset _clock(Size s) => Offset(s.width * .86, s.height * .16);
 
   @override
-  void back(Canvas c, Size s) => fillGradient(c, Offset.zero & s, const [Color(0xFF141834), Color(0xFF1E1A3A)]);
-
-  @override
-  bool get hasFront => false;
+  void back(Canvas c, Size s) {
+    final floorY = s.height * .62;
+    // Duvar ve süpürgelik
+    fillGradient(c, Rect.fromLTWH(0, 0, s.width, floorY),
+        const [Color(0xFF8E8572), Color(0xFF807763), Color(0xFF6E6553)], stops: const [0, .7, 1]);
+    c.drawRect(Rect.fromLTWH(0, floorY - s.height * .02, s.width, s.height * .02), Paint()..color = const Color(0xFF6E5A44));
+    // Ahşap zemin (perspektifli tahtalar)
+    fillGradient(c, Rect.fromLTWH(0, floorY, s.width, s.height - floorY),
+        const [Color(0xFF8A6440), Color(0xFF6E4C2E), Color(0xFF4E341F)], stops: const [0, .5, 1]);
+    final plank = Paint()
+      ..color = const Color(0x33000000)
+      ..strokeWidth = 1.2;
+    final vp = Offset(s.width / 2, floorY - s.height * .5);
+    for (var i = -14; i <= 14; i++) {
+      final bx = s.width / 2 + i * s.width * .09;
+      final t = (s.height - floorY) / (s.height - vp.dy);
+      c.drawLine(Offset(vp.dx + (bx - vp.dx) * (1 - t), floorY), Offset(bx, s.height), plank);
+    }
+    final u = s.shortestSide;
+    // Pencere (solda) ve dışarıdaki gökyüzü
+    final win = Rect.fromLTWH(s.width * .03, s.height * .1, s.width * .17, s.height * .4);
+    fillGradient(c, win, const [Color(0xFF9CC8E8), Color(0xFFD8ECF6), Color(0xFFF4E9C8)], stops: const [0, .6, 1]);
+    final frame = Paint()
+      ..color = const Color(0xFFF2EEE4)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = u * .012;
+    c.drawRect(win, frame);
+    c.drawLine(win.topCenter, win.bottomCenter, frame..strokeWidth = u * .007);
+    c.drawLine(win.centerLeft, win.centerRight, frame);
+    // Yazı tahtası
+    final board = Rect.fromCenter(center: Offset(s.width / 2, s.height * .26), width: s.width * .46, height: s.height * .28);
+    c.drawRRect(RRect.fromRectAndRadius(board.inflate(u * .012), Radius.circular(u * .01)), Paint()..color = const Color(0xFF7A5A3A));
+    fillGradient(c, board, const [Color(0xFF2E4A3A), Color(0xFF264034), Color(0xFF1F362C)], stops: const [0, .5, 1]);
+    final chalk = Paint()
+      ..color = const Color(0xCCF2F2EC)
+      ..strokeWidth = max(1.2, u * .003)
+      ..strokeCap = StrokeCap.round
+      ..style = PaintingStyle.stroke;
+    // Tebeşir yazısı: başlık çizgisi ve birkaç "denklem" satırı
+    final l = board.left + board.width * .08;
+    c.drawLine(Offset(l, board.top + board.height * .2), Offset(l + board.width * .3, board.top + board.height * .2), chalk);
+    for (var r = 0; r < 4; r++) {
+      final y = board.top + board.height * (.38 + r * .15);
+      var x = l;
+      for (var k = 0; k < 5; k++) {
+        final w = board.width * (.04 + rnd(r * 5 + k, 601) * .08);
+        c.drawLine(Offset(x, y), Offset(x + w, y - board.height * .02 * sin(k + r)), chalk);
+        x += w + board.width * .03;
+      }
+    }
+    // Tahta altlığı ve tebeşirler
+    c.drawRect(Rect.fromLTWH(board.left, board.bottom + u * .01, board.width, u * .012), Paint()..color = const Color(0xFF6A4C30));
+    c.drawRect(Rect.fromLTWH(board.left + board.width * .7, board.bottom + u * .004, u * .03, u * .007), Paint()..color = Colors.white);
+    // Duvar saati (kadran; akrep ve yelkovan üst katmanda)
+    final cl = _clock(s);
+    final r = u * .055;
+    c.drawCircle(cl, r * 1.12, Paint()..color = const Color(0xFF3A3A3A));
+    c.drawCircle(cl, r, Paint()..color = const Color(0xFFF8F6F0));
+    final tick = Paint()
+      ..color = const Color(0xFF2A2A2A)
+      ..strokeWidth = max(1.0, r * .05);
+    for (var k = 0; k < 12; k++) {
+      final a = k / 12 * 2 * pi;
+      c.drawLine(cl + Offset(cos(a), sin(a)) * r * .8, cl + Offset(cos(a), sin(a)) * r * .92, tick);
+    }
+  }
 
   @override
   void mid(Canvas c, Size s, double t) {
-    const colors = [Color(0xFF3FB8AF), Color(0xFF7B5CD6), Color(0xFFE88A7A), Color(0xFF3A6FD8), Color(0xFFD6B35C)];
-    for (var i = 0; i < colors.length; i++) {
-      final sp = .04 + rnd(i, 301) * .05;
-      final center = Offset(
-        s.width * (.5 + .38 * sin(t * sp + i * 1.9)),
-        s.height * (.5 + .36 * cos(t * sp * 1.3 + i * 2.7)),
-      );
-      final r = s.longestSide * (.35 + .1 * sin(t * .1 + i));
-      c.drawCircle(
-        center,
-        r,
-        Paint()
-          ..blendMode = BlendMode.screen
-          ..shader = ui.Gradient.radial(center, r, [colors[i].withValues(alpha: .55), colors[i].withValues(alpha: 0)]),
-      );
-    }
-    final p = Paint();
+    // Pencereden süzülen ışık huzmesi ve içinde ağır ağır dönen toz zerreleri
+    final beam = Path()
+      ..moveTo(s.width * .03, s.height * .1)
+      ..lineTo(s.width * .2, s.height * .1)
+      ..lineTo(s.width * .62, s.height * .95)
+      ..lineTo(s.width * .25, s.height * .95)
+      ..close();
+    final pulse = .85 + .15 * sin(t * .3);
+    c.drawPath(
+      beam,
+      Paint()
+        ..shader = ui.Gradient.linear(Offset(s.width * .1, s.height * .1), Offset(s.width * .45, s.height * .95),
+            [Color(0xFFFFF3D0).withValues(alpha: .28 * pulse), const Color(0x00FFF3D0)]),
+    );
+    final dust = Paint();
     for (var i = 0; i < 40; i++) {
-      final life = 14 + rnd(i, 311) * 10;
-      final ph = ((t + rnd(i, 312) * life) % life) / life;
-      final x = rnd(i, 313) * s.width + sin(ph * 6 + i) * 20;
-      final y = s.height * (1.05 - ph * 1.1);
-      p.color = Colors.white.withValues(alpha: sin(ph * pi) * .35);
-      c.drawCircle(Offset(x, y), 1.2 + rnd(i, 314) * 1.5, p);
+      final k = rnd(i, 611);
+      final y = s.height * (.15 + ((rnd(i, 612) + t * (.004 + k * .006)) % 1) * .78);
+      final along = (y / s.height - .1) / .85;
+      final x0 = s.width * (.03 + along * .22), x1 = s.width * (.2 + along * .42);
+      final x = x0 + (x1 - x0) * rnd(i, 613) + sin(t * .5 + i) * 6;
+      dust.color = const Color(0xFFFFF6DC).withValues(alpha: .25 + .35 * (.5 + .5 * sin(t * 1.3 + i)));
+      c.drawCircle(Offset(x, y), .8 + k * 1.4, dust);
     }
+  }
+
+  @override
+  void front(Canvas c, Size s) {
+    // Sıra sıra dizilmiş sıralar ve sandalyeler (arkadan öne büyüyerek)
+    final u = s.shortestSide;
+    for (var row = 0; row < 3; row++) {
+      final y = s.height * (.66 + row * .12);
+      final scale = .7 + row * .28;
+      final dw = u * .2 * scale, dh = u * .025 * scale;
+      final cols = row == 2 ? 3 : 4;
+      for (var col = 0; col < cols; col++) {
+        final cx = s.width * ((col + .5) / cols) + (row.isOdd ? s.width * .04 : 0);
+        // Sandalye sırtı
+        c.drawRRect(
+          RRect.fromRectAndRadius(Rect.fromCenter(center: Offset(cx, y + dh * 1.2), width: dw * .45, height: dh * 2.2), Radius.circular(dh * .4)),
+          Paint()..color = const Color(0xFF3E5A78),
+        );
+        // Sıra ayakları
+        final leg = Paint()
+          ..color = const Color(0xFF4A4A4E)
+          ..strokeWidth = max(1.5, dh * .25);
+        c.drawLine(Offset(cx - dw * .42, y + dh), Offset(cx - dw * .42, y + dh * 5), leg);
+        c.drawLine(Offset(cx + dw * .42, y + dh), Offset(cx + dw * .42, y + dh * 5), leg);
+        // Sıra tablası
+        c.drawRRect(
+          RRect.fromRectAndRadius(Rect.fromCenter(center: Offset(cx, y), width: dw, height: dh * 1.4), Radius.circular(dh * .3)),
+          Paint()..color = const Color(0xFFB08456),
+        );
+        // Sınav kâğıdı ve kalem
+        final paper = Rect.fromCenter(center: Offset(cx - dw * .08, y - dh * .1), width: dw * .3, height: dh * .9);
+        c.drawRect(paper, Paint()..color = const Color(0xFFF6F3EA));
+        c.drawLine(Offset(cx + dw * .12, y - dh * .3), Offset(cx + dw * .3, y + dh * .1),
+            Paint()
+              ..color = const Color(0xFFE2B33C)
+              ..strokeWidth = max(1.2, dh * .2));
+      }
+    }
+  }
+
+  @override
+  void top(Canvas c, Size s, double t) {
+    // Saatin yelkovanı, akrebi ve tık tık ilerleyen saniye ibresi
+    final cl = _clock(s);
+    final r = s.shortestSide * .055;
+    final sec = t.floorToDouble() % 60;
+    final hand = Paint()..strokeCap = StrokeCap.round;
+    void draw(double turn, double len, double w, Color col) {
+      final a = turn * 2 * pi - pi / 2;
+      c.drawLine(cl, cl + Offset(cos(a), sin(a)) * r * len, hand
+        ..color = col
+        ..strokeWidth = w);
+    }
+    draw(.32, .5, r * .09, const Color(0xFF222222));
+    draw((10 + t / 60) / 60, .78, r * .06, const Color(0xFF222222));
+    draw(sec / 60, .85, max(1.0, r * .025), const Color(0xFFC0392B));
+    c.drawCircle(cl, r * .06, Paint()..color = const Color(0xFF222222));
   }
 }
 
@@ -1255,147 +1376,6 @@ class LibraryScene extends ScenePainter {
       c.drawCircle(Offset(x, y), 1 + rnd(i, 114) * 1.2, p);
     }
   }
-}
-
-// ================================================================ 11. Uzay
-
-class SpaceScene extends ScenePainter {
-  const SpaceScene();
-
-  Offset _planet(Size s) => Offset(s.width * .78, s.height * .72);
-  double _pr(Size s) => s.shortestSide * .22;
-
-  @override
-  void back(Canvas c, Size s) {
-    fillGradient(c, Offset.zero & s, const [Color(0xFF05060F), Color(0xFF0B0A1E)]);
-    final neb = Paint()..maskFilter = MaskFilter.blur(BlurStyle.normal, s.shortestSide * .12);
-    for (final (o, r, col) in [
-      (Offset(s.width * .25, s.height * .3), .35, const Color(0x557B4BD6)),
-      (Offset(s.width * .45, s.height * .45), .25, const Color(0x403FB8C8)),
-      (Offset(s.width * .15, s.height * .65), .22, const Color(0x35E86FA0)),
-    ]) {
-      c.drawCircle(o, s.shortestSide * r, neb..color = col);
-    }
-    final p = Paint();
-    for (var i = 0; i < 260; i++) {
-      p.color = Colors.white.withValues(alpha: .25 + rnd(i, 121) * .6);
-      c.drawCircle(Offset(rnd(i, 122) * s.width, rnd(i, 123) * s.height), .4 + pow(rnd(i, 124), 3) * 1.8, p);
-    }
-  }
-
-  @override
-  void mid(Canvas c, Size s, double t) {
-    // Göz kırpan parlak yıldızlar
-    for (var i = 0; i < 18; i++) {
-      final a = (.5 + .5 * sin(t * (.5 + rnd(i, 131)) + i * 2)).clamp(0.0, 1.0);
-      final o = Offset(rnd(i, 132) * s.width, rnd(i, 133) * s.height * .6);
-      glow(c, o, 8, Colors.white.withValues(alpha: .5 * a));
-      c.drawCircle(o, 1.4, Paint()..color = Colors.white.withValues(alpha: a));
-    }
-    // Ara sıra geçen kuyruklu yıldız
-    const period = 14.0;
-    final ph = (t % period) / period;
-    if (ph < .18) {
-      final pr = ph / .18;
-      final cycle = (t / period).floor();
-      final start = Offset(s.width * (.1 + rnd(cycle, 134) * .4), s.height * (.05 + rnd(cycle, 135) * .2));
-      final head = start + Offset(s.width * .45, s.height * .2) * pr;
-      final tail = head - Offset(s.width * .12, s.height * .055);
-      c.drawLine(
-        tail,
-        head,
-        Paint()
-          ..strokeWidth = 2
-          ..strokeCap = StrokeCap.round
-          ..shader = ui.Gradient.linear(tail, head, [
-            const Color(0x00A0E8FF),
-            Color(0xFFDDF6FF).withValues(alpha: 1 - pr),
-          ]),
-      );
-    }
-  }
-
-  void _rings(Canvas c, Size s, {required bool frontHalf}) {
-    final pc = _planet(s), r = _pr(s);
-    final rect = Rect.fromCenter(center: pc, width: r * 3.6, height: r * .9);
-    c.save();
-    c.translate(pc.dx, pc.dy);
-    c.rotate(-.28);
-    c.translate(-pc.dx, -pc.dy);
-    c.clipRect(
-      frontHalf
-          ? Rect.fromLTRB(rect.left - 10, pc.dy, rect.right + 10, rect.bottom + 10)
-          : Rect.fromLTRB(rect.left - 10, rect.top - 10, rect.right + 10, pc.dy),
-    );
-    for (var k = 0; k < 4; k++) {
-      c.drawOval(
-        rect.deflate(k * r * .07),
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = r * .05
-          ..color = [
-            const Color(0x99E8C9A0),
-            const Color(0x66C9A27A),
-            const Color(0x88F0DDBF),
-            const Color(0x55B08A6A),
-          ][k],
-      );
-    }
-    c.restore();
-  }
-
-  @override
-  void top(Canvas c, Size s, double t) {
-    final pc = _planet(s), r = _pr(s);
-    _rings(c, s, frontHalf: false);
-    // Gezegen: yavaşça kayan bulut bantları
-    c.save();
-    c.clipPath(Path()..addOval(Rect.fromCircle(center: pc, radius: r)));
-    c.drawCircle(pc, r, Paint()..color = const Color(0xFFB0705A));
-    for (var k = 0; k < 9; k++) {
-      final y = pc.dy - r + k * r * .24;
-      final shift = (t * (6 + k * 1.5)) % (r * 2);
-      final band = Paint()
-        ..color = [
-          const Color(0xFFD49A6E),
-          const Color(0xFF9A5A48),
-          const Color(0xFFE8BC8A),
-        ][k % 3].withValues(alpha: .55);
-      for (var j = -1; j < 2; j++) {
-        c.drawRRect(
-          RRect.fromRectAndRadius(
-            Rect.fromLTWH(pc.dx - r * 2 + shift + j * r * 2, y, r * 1.6, r * .12),
-            Radius.circular(r * .06),
-          ),
-          band,
-        );
-      }
-    }
-    // Gölge
-    c.drawCircle(
-      pc,
-      r,
-      Paint()
-        ..shader = ui.Gradient.radial(
-          pc + Offset(-r * .5, -r * .5),
-          r * 2,
-          [const Color(0x00000000), const Color(0xCC05060F)],
-          const [.35, 1],
-        ),
-    );
-    c.restore();
-    _rings(c, s, frontHalf: true);
-    // Yörüngedeki küçük ay
-    final a = t * .15;
-    final mo = pc + Offset(cos(a) * r * 2.3, sin(a) * r * .7);
-    final behind = sin(a) < 0;
-    if (!behind || (mo - pc).distance > r) {
-      c.drawCircle(mo, r * .09, Paint()..color = const Color(0xFFD8D8E0));
-    }
-  }
-
-  @override
-  bool get hasFront => false;
 }
 
 // ================================================================ 12. Su altı

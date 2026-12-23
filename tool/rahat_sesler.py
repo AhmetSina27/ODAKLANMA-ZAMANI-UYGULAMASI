@@ -1,4 +1,4 @@
-"""Daha rahatlatıcı, stereo ortam sesleri (yağmur, dere, dalga, şömine, orman, rüzgâr, kulübe, kahverengi).
+"""Daha rahatlatıcı, stereo ortam sesleri (yağmur, dere, dalga, şömine, orman, rüzgâr, kulübe, sınav salonu).
 
 generate_sounds.py'deki sürümlerin yerini alır. İlkeler:
   - Stereo: iki kanalda ayrı gürültü + ortak kısım -> geniş, sarmalayan ses.
@@ -92,7 +92,7 @@ def room(x, secs=1.2, amount=.25, damp=2500):
 
 # Her sesin son, dik "sıcaklık" süzgeci (Hz): üstündeki tizler keskin biçimde kısılır.
 SICAK = {"yagmur": 9000, "doga": 7000, "dalga": 2400, "ates": 8000, "orman": 8000,
-         "ruzgar": 1800, "kulube": 7000, "kahverengi": 800}
+         "ruzgar": 1800, "kulube": 7000, "sinav": 9000}
 
 
 def write(name, x, peak=.5):
@@ -120,6 +120,25 @@ def soft_drop(fc_lo, fc_hi, dur=(0.004, 0.012)):
     return ev * env(n, 0.0015, n / SR / 3)
 
 
+def kuslar(x, adet, vol=(.04, .09)):
+    """Çeşitli kuş ötüşleri: kısa cik-cik, inen ıslık, titrek ötüş; farklı yönlerden."""
+    for _ in range(adet):
+        kind = rng.integers(3)
+        start, pan = rng.integers(L), rng.uniform(-1, 1)
+        base = rng.uniform(2200, 4200)
+        for c in range(rng.integers(2, 6)):
+            n = int(SR * (rng.uniform(.05, .1) if kind == 0 else rng.uniform(.15, .3)))
+            t = np.arange(n) / SR
+            if kind == 0:
+                sweep = base * (1 + .3 * t / t[-1])
+            elif kind == 1:
+                sweep = base * (1.25 - .4 * t / t[-1])
+            else:
+                sweep = base * (1 + .06 * np.sin(2 * np.pi * 28 * t))
+            ev = np.sin(2 * np.pi * np.cumsum(sweep) / SR) * np.sin(np.pi * t / t[-1]) ** 2
+            add(x, ev * rng.uniform(*vol), start + int(c * SR * rng.uniform(.12, .3)), pan)
+
+
 def yagmur():
     # Sabit, yoğun yağmur: yapraklara ve zemine düşen binlerce damlanın pıtırtısı (kabarma yok)
     x = stereo_bed(lambda f: bp(500, 7000, 1.2)(f) * tilt(.25)(f), .8) * .45
@@ -138,18 +157,21 @@ def yagmur():
 
 
 def doga():
-    # Dere: taşların üstünden akan suyun hızlı fokurtusu ve şırıltısı
+    # Doğa: ormanın içinden akan dere; yapraklarda esinti ve sık sık kuş cıvıltısı
     x = np.zeros((2, L))
     for ch in range(2):
-        flutter = np.abs(noise(bp(4, 18, 2)))  # hızlı, düzensiz akış titreşimi
-        x[ch] = noise(lambda f: bp(350, 4000, 1.2)(f) * tilt(.2)(f)) * (.35 + .65 * flutter / flutter.max()) * .5
-    for _ in range(9000):  # fokurdayan kabarcıklar: yükselen kısa tonlar
+        flutter = np.abs(noise(bp(4, 18, 2)))
+        x[ch] = noise(lambda f: bp(350, 4000, 1.2)(f) * tilt(.2)(f)) * (.35 + .65 * flutter / flutter.max()) * .4
+        rustle = np.abs(noise(bp(1, 5, 2)))
+        x[ch] += noise(bp(700, 5000, 1.2)) * (.2 + .8 * rustle / rustle.max()) * .12
+    for _ in range(7000):
         n = int(SR * rng.uniform(.006, .022))
         t = np.arange(n) / SR
         f0 = rng.uniform(400, 1500)
         ev = np.sin(2 * np.pi * f0 * (1 + rng.uniform(.6, 1.6) * t / t[-1]) * t) * np.sin(np.pi * t / t[-1])
-        add(x, ev * rng.uniform(.01, .06), rng.integers(L), rng.uniform(-1, 1))
-    write("doga", room(x, .7, .15, 4000))
+        add(x, ev * rng.uniform(.01, .05), rng.integers(L), rng.uniform(-1, 1))
+    kuslar(x, 30, (.05, .11))
+    write("doga", room(x, 1.4, .25, 5000))
 
 
 def dalga():
@@ -191,27 +213,13 @@ def ates():
 
 
 def orman():
-    # Orman: yaprakların hışırtısı (hızlı titreşim) ve sık sık, çeşitli kuş ötüşleri
+    # Orman: yaprakların hışırtısı ve çeşitli kuş ötüşleri
     x = np.zeros((2, L))
     for ch in range(2):
         rustle = np.abs(noise(bp(2, 9, 2)))
         x[ch] = noise(lambda f: bp(600, 5000, 1.2)(f) * tilt(.2)(f)) * (.2 + .8 * rustle / rustle.max()) * .35
     x += stereo_bed(lp(150, 1.5), .4) * .15
-    for _ in range(26):
-        kind = rng.integers(3)
-        start, pan = rng.integers(L), rng.uniform(-1, 1)
-        base = rng.uniform(2200, 4200)
-        for c in range(rng.integers(2, 6)):
-            n = int(SR * (rng.uniform(.05, .1) if kind == 0 else rng.uniform(.15, .3)))
-            t = np.arange(n) / SR
-            if kind == 0:  # kısa cik-cik
-                sweep = base * (1 + .3 * t / t[-1])
-            elif kind == 1:  # inen ıslık
-                sweep = base * (1.25 - .4 * t / t[-1])
-            else:  # titrek ötüş
-                sweep = base * (1 + .06 * np.sin(2 * np.pi * 28 * t))
-            ev = np.sin(2 * np.pi * np.cumsum(sweep) / SR) * np.sin(np.pi * t / t[-1]) ** 2
-            add(x, ev * rng.uniform(.04, .09), start + int(c * SR * rng.uniform(.12, .3)), pan)
+    kuslar(x, 26)
     write("orman", room(x, 1.6, .3, 5000))
 
 
@@ -239,13 +247,70 @@ def kulube():
     write("kulube", room(x, .8, .15, 3500))
 
 
-def kahverengi():
-    # Derin, düz, sarmalayan kahverengi gürültü (stereo)
-    x = stereo_bed(lambda f: 1 / np.maximum(f, 25) * lp(700, 1)(f), .9)
-    write("kahverengi", x)
+def sinav():
+    """Sınav salonu (40 sn): öksürük, 5 sn sonra burun çekme, 5 sn sonra silgi,
+    5 sn sonra kalem hışırtısı; sonra baştan (her turda biraz farklı). Sınıf yankılı."""
+    n_all = 40 * SR
+    x = np.zeros((2, n_all))
+    for ch in range(2):  # sessiz sınıfın hafif oda uğultusu
+        x[ch] = noise(lp(250, 1.5), n_all) * .02
+
+    def oksuruk():
+        out = np.zeros(int(SR * .9))
+        for k in range(rng.integers(1, 3)):
+            n = int(SR * rng.uniform(.18, .26))
+            t = np.arange(n) / SR
+            buzz = np.sign(np.sin(2 * np.pi * rng.uniform(150, 210) * t)) * .3
+            ev = filt(rng.standard_normal(n) + buzz, bp(350, 1800, 2)) * np.clip(t / .01, 0, 1) * np.exp(-t / .07)
+            st = int(SR * k * .32)
+            out[st:st + n] += ev
+        return out / (np.abs(out).max() + 1e-9) * .5
+
+    def burun():
+        out = np.zeros(int(SR * .9))
+        for k in range(rng.integers(1, 3)):
+            n = int(SR * rng.uniform(.22, .35))
+            t = np.arange(n) / SR
+            e = np.sin(np.pi * (t / t[-1]) ** .6) ** 2  # hızlı başlayan, sönen nefes
+            ev = filt(rng.standard_normal(n), bp(rng.uniform(900, 1400), 4500, 2)) * e
+            ev *= 1 + .5 * np.sin(2 * np.pi * rng.uniform(25, 40) * t)  # burnun hırıltısı
+            st = int(SR * k * .4)
+            out[st:st + n] += ev
+        return out / (np.abs(out).max() + 1e-9) * .3
+
+    def silgi():
+        n = int(SR * rng.uniform(1.4, 2.0))
+        t = np.arange(n) / SR
+        rub = (.3 + .7 * np.abs(np.sin(2 * np.pi * rng.uniform(5, 7) * t))) ** 2
+        ev = filt(rng.standard_normal(n), bp(500, 2500, 2)) * rub * np.sin(np.pi * t / t[-1]) ** .5
+        return ev / (np.abs(ev).max() + 1e-9) * .32
+
+    def kalem():
+        n = int(SR * 4.6)
+        t = np.arange(n) / SR
+        rate = rng.uniform(5, 8)
+        strokes = np.clip(np.sin(2 * np.pi * rate * t + rng.uniform(0, 6)), 0, 1) ** 2
+        strokes *= .5 + .5 * np.abs(np.sin(2 * np.pi * rate * .37 * t))
+        strokes *= np.where(np.sin(2 * np.pi * .7 * t) > -.6, 1, .1)  # kelime arası duraklar
+        ev = filt(rng.standard_normal(n), bp(1600, 6000, 2)) * strokes
+        ev *= np.clip(t / .15, 0, 1) * np.clip((t[-1] - t) / .3, 0, 1)
+        return ev / (np.abs(ev).max() + 1e-9) * .3
+
+    for tur in range(2):
+        b = tur * 20
+        for at, fn in ((0.3, oksuruk), (5.3, burun), (10.3, silgi), (15.2, kalem)):
+            add(x, fn(), int((b + at + rng.uniform(-.15, .15)) * SR), rng.uniform(-.6, .6))
+    out = np.empty_like(x)
+    for ch in range(2):  # sınıf yankısı (döngüsel)
+        m = int(SR * .5)
+        ir = np.zeros(n_all)
+        ir[:m] = filt(rng.standard_normal(m) * np.exp(-np.arange(m) / SR / .1), lp(3000, 1))
+        ir /= np.sqrt((ir ** 2).sum())
+        out[ch] = x[ch] + .25 * np.fft.irfft(np.fft.rfft(x[ch]) * np.fft.rfft(ir), n_all)
+    write("sinav", out, peak=.8)
 
 
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
-    for fn in (yagmur, doga, dalga, ates, orman, ruzgar, kulube, kahverengi):
+    for fn in (yagmur, doga, dalga, ates, orman, ruzgar, kulube, sinav):
         fn()

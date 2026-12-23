@@ -4,7 +4,7 @@ Sesler ders çalışırken arka planda kalacak şekilde sakin tasarlandı: tiz f
 ani sesler (kuş, çıtırtı, damla) seyrek ve yumuşak tutuldu, genel seviye düşük.
 Tüm döngüler frekans alanında şekillendirilmiş gürültüden ve döngü uzunluğuna göre sarmalanan
 olaylardan oluşur; bu yüzden başa sardıklarında kesinti olmaz.
-Çalıştırmak için: python3 tool/generate_sounds.py && python3 tool/sakinlestir.py  (numpy ve ffmpeg gerekir)
+Çalıştırmak için: python3 tool/generate_sounds.py && python3 tool/rahat_sesler.py && python3 tool/sakinlestir.py --sadece-seviye  (numpy ve ffmpeg gerekir)
 """
 import os
 import subprocess
@@ -138,10 +138,6 @@ def main():
     waves = shaped_noise(L, bp(80, 2500, 1)) * (0.15 + 0.85 * swell)
     waves += shaped_noise(L, lp(150)) * 0.25
     write("dalga", waves, peak=.45, soften=3000)
-
-    # --- Kahverengi gürültü: derin, düz ve çok sakin ---
-    brown = shaped_noise(L, lambda f: 1 / np.maximum(f, 20) * lp(900, 1)(f))
-    write("kahverengi", brown, peak=.45, soften=0)
 
     # --- Karlı kulübe: dışarıda alçak rüzgâr, içeride çok hafif şömine ---
     cabin = shaped_noise(L, bp(100, 600)) * slow_env(L, 3, .3, 1.0) * 0.8

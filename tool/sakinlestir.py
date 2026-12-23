@@ -1,4 +1,6 @@
-"""Sesleri ders çalışmaya uygun, sakin bir seviyeye getirir (generate_sounds.py'den sonra çalıştır).
+"""Seslerin seviyesini eşitler (ortam sesleri tam seviye, -20 LUFS); uygulamadaki sürgü kısar.
+
+Eski açıklama: Sesleri ders çalışmaya uygun bir seviyeye getirir (generate_sounds.py'den sonra çalıştır).
 
 Her dosyanın algılanan yüksekliği (LUFS) ölçülür ve hedefe göre sabit kazançla indirilir;
 dinamik sıkıştırma yapılmaz, döngüler aynı kalır. Cızırtılı seslerin tizleri ayrıca yumuşatılır.
@@ -14,8 +16,9 @@ SADECE_SEVIYE = "--sadece-seviye" in sys.argv  # rahat_sesler.py çıktısı: t�
 sys.argv = [a for a in sys.argv if a != "--sadece-seviye"]
 DIR = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(__file__), "..", "assets", "sounds")
 # Hedef yükseklik (LUFS). Ortam sesleri arka planda fısıltı gibi kalmalı.
-HEDEF = {"zil": -17, "guguk": -19, "can": -21, "alkis": -25}
-VARSAYILAN = -34
+HEDEF = {"zil": -17, "guguk": -19, "can": -21, "alkis": -25, "sinav": -24, "tiktak": -26, "guguklu": -26}
+# Tam seviye: kullanıcı uygulamadaki ses sürgüsüyle kısar.
+VARSAYILAN = -20
 # Tizleri fazla olan seslere yumuşak alçak geçiren süzgeç (Hz)
 YUMUSAT = {"yagmur": 3500, "dolu": 3500, "firtina": 3000, "doga": 4000, "dalga": 4000,
            "orman": 5000, "ruzgar": 3000, "ates": 4500, "kulube": 4000, "kar": 3000}
@@ -42,7 +45,7 @@ def main():
         lp = f"lowpass=f={YUMUSAT[key]}:p=1" if key in YUMUSAT and not SADECE_SEVIYE else None
         now = lufs(path, lp)
         gain = target - now
-        af = (lp + "," if lp else "") + f"volume={gain:.2f}dB"
+        af = (lp + "," if lp else "") + f"volume={gain:.2f}dB,alimiter=limit=0.89:level=false"
         with tempfile.NamedTemporaryFile(suffix=".mp3", delete=False) as tmp:
             subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", path, "-af", af,
                             "-c:a", "libmp3lame", "-b:a", "128k", tmp.name], check=True)

@@ -5,13 +5,12 @@ import 'package:material_ui/material_ui.dart';
 /// Gerçek kayıtlarla değiştirmek istersen aynı adla .mp3 dosyası koyman yeterli.
 enum AmbientSound {
   none('Sessiz', Icons.volume_off_rounded, null),
-  doga('Dere', Icons.water_rounded, 'doga'),
+  doga('Orman deresi', Icons.water_rounded, 'doga'),
   orman('Orman', Icons.forest_rounded, 'orman'),
   yagmur('Yağmur', Icons.water_drop_rounded, 'yagmur'),
-  ates('Şömine ateşi', Icons.local_fire_department_rounded, 'ates'),
+  ates('Şömine', Icons.local_fire_department_rounded, 'ates'),
   kulube('Karlı kulübe', Icons.ac_unit_rounded, 'kulube'),
   dalga('Okyanus dalgaları', Icons.waves_rounded, 'dalga'),
-  kahverengi('Kahverengi gürültü', Icons.graphic_eq_rounded, 'kahverengi'),
   gece('Gece böcekleri', Icons.nightlight_round, 'gece'),
   ruzgar('Rüzgâr', Icons.air_rounded, 'ruzgar'),
   sualti('Su altı', Icons.bubble_chart_rounded, 'sualti'),
